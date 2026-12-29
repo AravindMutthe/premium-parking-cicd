@@ -7,7 +7,7 @@ End-to-end CI/CD pipeline that runs on every commit to `main` and deploys to
 AWS Lambda (Mumbai, `ap-south-1`), where the latest code is running and
 observable.
 
-## Workload Credit
+## Workload Credit.
 
 The application — a small Python 3.12 + Flask task-manager REST API with
 `/health`, Prometheus `/metrics`, and pytest tests — is by
