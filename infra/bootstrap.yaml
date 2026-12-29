@@ -27,6 +27,20 @@ Resources:
       RepositoryName: !Ref EcrRepositoryName
       ImageScanningConfiguration:
         ScanOnPush: true
+      # Lambda service principal must be allowed to pull the image
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaECRImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:SourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
