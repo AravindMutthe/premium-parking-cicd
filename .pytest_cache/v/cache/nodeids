@@ -1,0 +1,20 @@
+[
+  "tests/test_app.py::test_create_task",
+  "tests/test_app.py::test_create_task_bad_status",
+  "tests/test_app.py::test_create_task_no_title",
+  "tests/test_app.py::test_delete_task",
+  "tests/test_app.py::test_filter_by_status",
+  "tests/test_app.py::test_get_task_by_id",
+  "tests/test_app.py::test_get_task_not_found",
+  "tests/test_app.py::test_get_tasks_empty",
+  "tests/test_app.py::test_health_200",
+  "tests/test_app.py::test_health_has_uptime",
+  "tests/test_app.py::test_health_status_field",
+  "tests/test_app.py::test_home_returns_endpoints",
+  "tests/test_app.py::test_info_endpoint",
+  "tests/test_app.py::test_metrics_contains_latency_histogram",
+  "tests/test_app.py::test_metrics_contains_request_counter",
+  "tests/test_app.py::test_metrics_endpoint",
+  "tests/test_app.py::test_stats_endpoint",
+  "tests/test_app.py::test_update_task"
+]

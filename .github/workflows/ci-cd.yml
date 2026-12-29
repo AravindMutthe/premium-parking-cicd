@@ -1,0 +1,92 @@
+name: CI/CD — test, build, scan, deploy to AWS Lambda
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: premium-parking
+  FUNCTION_NAME: premium-parking-api
+
+jobs:
+  test:
+    name: Test (pytest + coverage gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run tests with coverage gate (fail below 80%)
+        run: pytest --cov=app --cov-report=term --cov-fail-under=80
+
+  deploy:
+    name: Build & deploy to AWS
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC token for AWS — no stored AWS keys
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image (tagged with commit SHA)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
+          docker build --build-arg COMMIT_SHA=${{ github.sha }} -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE_URI=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Scan image for vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_URI }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "0" # report-only for this exercise; gate in production
+
+      - name: Deploy image to Lambda (create on first run, update after)
+        id: deploy
+        env:
+          LAMBDA_EXECUTION_ROLE_ARN: ${{ vars.LAMBDA_EXECUTION_ROLE_ARN }}
+        run: bash scripts/deploy.sh
+
+      - name: Smoke test — live service must report this commit
+        env:
+          FUNCTION_URL: ${{ steps.deploy.outputs.function_url }}
+        run: |
+          echo "Checking $FUNCTION_URL/health"
+          for i in $(seq 1 12); do
+            BODY=$(curl -sf "${FUNCTION_URL}health" || true)
+            echo "attempt $i: $BODY"
+            if echo "$BODY" | grep -q "${{ github.sha }}"; then
+              echo "Live version matches pushed commit ${{ github.sha }}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Smoke test failed: live /health did not report ${{ github.sha }}"
+          exit 1
