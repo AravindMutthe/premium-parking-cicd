@@ -7,8 +7,10 @@ Description: >
 Parameters:
   GitHubRepo:
     Type: String
-    Default: AravindMutthe/premium-parking-cicd
-    Description: GitHub repository (owner/name) allowed to assume the deploy role.
+    # Immutable OIDC subject format (repos created after 2026-07-15):
+    # owner@owner-id/repo@repo-id — IDs from the GitHub API.
+    Default: AravindMutthe@22412711/premium-parking-cicd@1516434389
+    Description: GitHub repository OIDC subject segment allowed to assume the deploy role.
   FunctionName:
     Type: String
     Default: premium-parking-api
