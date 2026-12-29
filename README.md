@@ -1,6 +1,7 @@
 # Premium Parking CI/CD
 
-**Live service:** _added after first deploy_
+**Live service:** https://4pllwsxnqjrhewxxtsst5kpkgy0cwiov.lambda-url.ap-south-1.on.aws/
+(`/health` reports the deployed commit SHA as `version`)
 
 End-to-end CI/CD pipeline that runs on every commit to `main` and deploys to
 AWS Lambda (Mumbai, `ap-south-1`), where the latest code is running and
