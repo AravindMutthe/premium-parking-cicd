@@ -56,7 +56,8 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --build-arg COMMIT_SHA=${{ github.sha }} -t "$IMAGE" .
+          # --provenance/--sbom off: Lambda rejects OCI attestation manifests
+          docker build --provenance=false --sbom=false --build-arg COMMIT_SHA=${{ github.sha }} -t "$IMAGE" .
           docker push "$IMAGE"
           echo "IMAGE_URI=$IMAGE" >> "$GITHUB_ENV"
 
