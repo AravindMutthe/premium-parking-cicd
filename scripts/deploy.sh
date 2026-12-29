@@ -35,14 +35,29 @@ if ! aws lambda get-function-url-config --function-name "$FUNCTION_NAME" --regio
     --function-name "$FUNCTION_NAME" \
     --auth-type NONE \
     --region "$REGION" >/dev/null
-  aws lambda add-permission \
-    --function-name "$FUNCTION_NAME" \
-    --statement-id FunctionURLAllowPublicAccess \
-    --action lambda:InvokeFunctionUrl \
-    --principal "*" \
-    --function-url-auth-type NONE \
-    --region "$REGION" >/dev/null
 fi
+
+# Public Function URL needs BOTH permissions (current AWS requirement).
+# Tolerate ResourceConflict so re-runs stay idempotent.
+add_permission() {
+  local sid="$1"; shift
+  if ! out=$(aws lambda add-permission \
+      --function-name "$FUNCTION_NAME" \
+      --statement-id "$sid" \
+      --principal "*" \
+      --region "$REGION" "$@" 2>&1); then
+    if echo "$out" | grep -q ResourceConflictException; then
+      echo "Permission $sid already exists"
+    else
+      echo "$out" >&2
+      return 1
+    fi
+  fi
+}
+add_permission FunctionURLAllowPublicAccess \
+  --action lambda:InvokeFunctionUrl --function-url-auth-type NONE
+add_permission FunctionURLInvokeFunction \
+  --action lambda:InvokeFunction
 
 FUNCTION_URL=$(aws lambda get-function-url-config \
   --function-name "$FUNCTION_NAME" --region "$REGION" \
